@@ -7,12 +7,10 @@
   var MAX = 200;
   var HARD_CAP = MAX + 1;
 
-  function postJSON(url, body) {
-    return fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+  function jsonRequest(method, url, body) {
+    var opts = { method: method, headers: { "Content-Type": "application/json" } };
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    return fetch(url, opts);
   }
 
   function NewTaskForm(props) {
@@ -35,7 +33,7 @@
     function onAdd() {
       setSubmitting(true);
       setError("");
-      postJSON("/api/tasks/", { title: title, done: false }).then(function (r) {
+      jsonRequest("POST", "/api/tasks/", { title: title, done: false }).then(function (r) {
         return r.json().then(function (data) {
           if (r.ok) {
             props.onCreated(data);
@@ -72,6 +70,11 @@
 
   function TaskItem(props) {
     var t = props.task;
+    function toggleDone() {
+      jsonRequest("PATCH", "/api/tasks/" + t.id + "/", { done: !t.done })
+        .then(function (r) { return r.json(); })
+        .then(function (updated) { props.onUpdated(updated); });
+    }
     return e(
       "li",
       null,
@@ -79,7 +82,11 @@
         "label",
         null,
         t.title,
-        e("input", { type: "checkbox", defaultChecked: t.done })
+        e("input", {
+          type: "checkbox",
+          checked: t.done,
+          onChange: toggleDone,
+        })
       )
     );
   }
@@ -105,6 +112,12 @@
       setTasks(function (prev) { return prev.concat([task]); });
     }
 
+    function onUpdated(task) {
+      setTasks(function (prev) {
+        return prev.map(function (t) { return t.id === task.id ? task : t; });
+      });
+    }
+
     if (loading) return null;
 
     return e(
@@ -117,7 +130,7 @@
             "ul",
             null,
             tasks.map(function (t) {
-              return e(TaskItem, { key: t.id, task: t });
+              return e(TaskItem, { key: t.id, task: t, onUpdated: onUpdated });
             })
           )
     );
