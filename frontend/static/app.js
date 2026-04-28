@@ -70,11 +70,61 @@
 
   function TaskItem(props) {
     var t = props.task;
+    var es = useState(false);
+    var editing = es[0];
+    var setEditing = es[1];
+    var ds = useState(t.title);
+    var draft = ds[0];
+    var setDraft = ds[1];
+    var ss = useState(false);
+    var saving = ss[0];
+    var setSaving = ss[1];
+
     function toggleDone() {
       jsonRequest("PATCH", "/api/tasks/" + t.id + "/", { done: !t.done })
         .then(function (r) { return r.json(); })
         .then(function (updated) { props.onUpdated(updated); });
     }
+
+    function startEdit() {
+      setDraft(t.title);
+      setEditing(true);
+    }
+
+    function save() {
+      setSaving(true);
+      jsonRequest("PATCH", "/api/tasks/" + t.id + "/", { title: draft })
+        .then(function (r) { return r.json(); })
+        .then(function (updated) {
+          props.onUpdated(updated);
+          setEditing(false);
+          setSaving(false);
+        });
+    }
+
+    function cancel() {
+      setEditing(false);
+    }
+
+    if (editing) {
+      return e(
+        "li",
+        null,
+        e("input", {
+          type: "text",
+          "aria-label": "Edit task title",
+          value: draft,
+          onChange: function (ev) { setDraft(ev.target.value); },
+        }),
+        e(
+          "button",
+          { onClick: save, disabled: saving },
+          saving ? "Saving…" : "Save"
+        ),
+        e("button", { onClick: cancel, disabled: saving }, "Cancel")
+      );
+    }
+
     return e(
       "li",
       null,
@@ -87,7 +137,8 @@
           checked: t.done,
           onChange: toggleDone,
         })
-      )
+      ),
+      e("button", { onClick: startEdit }, "Edit")
     );
   }
 
