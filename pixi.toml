@@ -1,0 +1,20 @@
+[workspace]
+authors = ["hiho <nselgadov@gmail.com>"]
+channels = ["conda-forge"]
+name = "todo-list-solo-bdd"
+platforms = ["win-64"]
+version = "0.1.0"
+
+[tasks]
+
+[dependencies]
+python = "3.12.*"
+nodejs = ">=25.8.2,<25.9"
+
+[pypi-dependencies]
+django = "==5.1.4"
+djangorestframework = "==3.15.2"
+pytest = "==8.3.4"
+pytest-django = "==4.9.0"
+pytest-bdd = "==7.3.0"
+selenium = "==4.26.1"
