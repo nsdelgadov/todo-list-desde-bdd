@@ -79,6 +79,9 @@
     var ss = useState(false);
     var saving = ss[0];
     var setSaving = ss[1];
+    var cs = useState(false);
+    var confirming = cs[0];
+    var setConfirming = cs[1];
 
     function toggleDone() {
       jsonRequest("PATCH", "/api/tasks/" + t.id + "/", { done: !t.done })
@@ -104,6 +107,16 @@
 
     function cancel() {
       setEditing(false);
+    }
+
+    function onDeleteClick() {
+      if (!confirming) {
+        setConfirming(true);
+        return;
+      }
+      jsonRequest("DELETE", "/api/tasks/" + t.id + "/").then(function () {
+        props.onDeleted(t.id);
+      });
     }
 
     if (editing) {
@@ -138,7 +151,12 @@
           onChange: toggleDone,
         })
       ),
-      e("button", { onClick: startEdit }, "Edit")
+      e("button", { onClick: startEdit }, "Edit"),
+      e(
+        "button",
+        { onClick: onDeleteClick },
+        confirming ? "Confirm delete?" : "Delete"
+      )
     );
   }
 
@@ -169,6 +187,12 @@
       });
     }
 
+    function onDeleted(id) {
+      setTasks(function (prev) {
+        return prev.filter(function (t) { return t.id !== id; });
+      });
+    }
+
     if (loading) return null;
 
     return e(
@@ -181,7 +205,12 @@
             "ul",
             null,
             tasks.map(function (t) {
-              return e(TaskItem, { key: t.id, task: t, onUpdated: onUpdated });
+              return e(TaskItem, {
+                key: t.id,
+                task: t,
+                onUpdated: onUpdated,
+                onDeleted: onDeleted,
+              });
             })
           )
     );
